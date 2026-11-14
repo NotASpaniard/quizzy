@@ -17,3 +17,12 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Images
+pic/
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.bmp
