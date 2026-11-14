@@ -163,14 +163,21 @@
     btnImportModal: $("btnImportModal"),
     btnExportDocx: $("btnExportDocx"),
     btnExportHtml: $("btnExportHtml"),
+    btnSaveToNeon: $("btnSaveToNeon"),
+    btnLoadFromNeon: $("btnLoadFromNeon"),
     btnExportJson: $("btnExportJson"),
     inputImportJson: $("inputImportJson"),
     picChapterSelect: $("picChapterSelect"),
     btnLoadPicChapter: $("btnLoadPicChapter"),
+    btnLoadUsQuiz: $("btnLoadUsQuiz"),
+    btnLoadUkQuiz: $("btnLoadUkQuiz"),
     allPicSummaryText: $("allPicSummaryText"),
     btnLoadAllPicBoth: $("btnLoadAllPicBoth"),
     btnDownloadAllPicDocx: $("btnDownloadAllPicDocx"),
     btnDownloadAllPicJson: $("btnDownloadAllPicJson"),
+    btnPlaySwitchUs: $("btnPlaySwitchUs"),
+    btnPlaySwitchUk: $("btnPlaySwitchUk"),
+    btnPlaySwitchAll: $("btnPlaySwitchAll"),
     playStartScreen: $("playStartScreen"),
     playActiveScreen: $("playActiveScreen"),
     playResultScreen: $("playResultScreen"),
@@ -241,18 +248,21 @@
   }
 
   function loadState() {
+    let hasSaved = false;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.questions)) {
           state = { ...state, ...parsed };
+          hasSaved = parsed.questions.some((q) => (q.prompt || "").trim().length > 0);
         }
       }
     } catch (_) {
       // Keep default state
     }
     rebuildQuestionMap();
+    return hasSaved;
   }
 
   function applyThemeIcons(theme) {
@@ -1539,34 +1549,66 @@ C. Microsoft Word
     });
   }
 
+  const US_CHAPTER_IDS = new Set(["ch1", "ch2", "ch3", "ch4", "ch10", "ch12", "ch14"]);
+  const UK_CHAPTER_IDS = new Set(["u1", "u2", "u3", "c4", "c10", "c12", "pol"]);
+
   function initCombinedPicLoader() {
     const chapters = Array.isArray(window.PIC_CHAPTERS) ? window.PIC_CHAPTERS : [];
-    const buildAllQuestions = () =>
-      chapters.flatMap((ch) =>
-        ch.questions.map((q) => mapDatasetQuestion(q, `[${ch.id.toUpperCase()}] `))
-      );
-    const total = chapters.reduce((s, c) => s + c.questions.length, 0);
+    const buildQuestions = (filterFn) =>
+      chapters
+        .filter(filterFn)
+        .flatMap((ch) => ch.questions.map((q) => mapDatasetQuestion(q, `[${ch.id.toUpperCase()}] `)));
+
+    const totalAll = chapters.reduce((s, c) => s + c.questions.length, 0);
+    const totalUs = chapters.filter((c) => US_CHAPTER_IDS.has(c.id)).reduce((s, c) => s + c.questions.length, 0);
+    const totalUk = chapters.filter((c) => UK_CHAPTER_IDS.has(c.id)).reduce((s, c) => s + c.questions.length, 0);
 
     if (els.allPicSummaryText) {
-      els.allPicSummaryText.textContent = `${chapters.length} phần — Tổng cộng ${total} câu trắc nghiệm từ 47 ảnh (pic/).`;
+      els.allPicSummaryText.textContent = `Văn hoá Mỹ (${totalUs} câu) & Văn hoá Anh (${totalUk} câu) — Tổng ${totalAll} câu.`;
     }
 
-    if (els.btnLoadAllPicBoth) {
-      els.btnLoadAllPicBoth.addEventListener("click", () => {
-        state.title = `Tổng hợp bộ đề pic/ (${total} câu)`;
-        state.description = `Toàn bộ ${total} câu trắc nghiệm trích xuất từ 47 ảnh trong thư mục pic/.`;
-        state.timeLimitMin = 90;
-        state.questions = buildAllQuestions();
-        rebuildQuestionMap();
-        syncSettingsToUI();
-        renderBuilder();
-        showToast(`Đã nạp toàn bộ ${state.questions.length} câu hỏi từ pic/!`);
-      });
-    }
+    const loadPicSubset = (mode) => {
+      if (mode === "us") {
+        const list = buildQuestions((c) => US_CHAPTER_IDS.has(c.id));
+        applyLoadedPayload({
+          title: `Văn hoá Mỹ — American Civilization (${list.length} câu)`,
+          description: `Bộ đề trắc nghiệm Văn hoá Mỹ gồm 7 chương (${list.length} câu).`,
+          timeLimitMin: 45,
+          questions: list,
+        });
+        showToast(`Đã nạp bài quiz Văn hoá Mỹ (${list.length} câu)!`);
+      } else if (mode === "uk") {
+        const list = buildQuestions((c) => UK_CHAPTER_IDS.has(c.id));
+        applyLoadedPayload({
+          title: `Văn hoá Anh — British Civilization (${list.length} câu)`,
+          description: `Bộ đề trắc nghiệm Văn hoá Anh gồm 7 phần (${list.length} câu).`,
+          timeLimitMin: 45,
+          questions: list,
+        });
+        showToast(`Đã nạp bài quiz Văn hoá Anh (${list.length} câu)!`);
+      } else {
+        const list = buildQuestions(() => true);
+        applyLoadedPayload({
+          title: `Tổng hợp bộ đề pic/ (${list.length} câu)`,
+          description: `Toàn bộ ${list.length} câu trắc nghiệm (Văn hoá Mỹ + Văn hoá Anh).`,
+          timeLimitMin: 90,
+          questions: list,
+        });
+        showToast(`Đã nạp toàn bộ ${list.length} câu hỏi!`);
+      }
+    };
+
+    if (els.btnLoadUsQuiz) els.btnLoadUsQuiz.addEventListener("click", () => loadPicSubset("us"));
+    if (els.btnLoadUkQuiz) els.btnLoadUkQuiz.addEventListener("click", () => loadPicSubset("uk"));
+    if (els.btnLoadAllPicBoth) els.btnLoadAllPicBoth.addEventListener("click", () => loadPicSubset("all"));
+
+    if (els.btnPlaySwitchUs) els.btnPlaySwitchUs.addEventListener("click", () => loadPicSubset("us"));
+    if (els.btnPlaySwitchUk) els.btnPlaySwitchUk.addEventListener("click", () => loadPicSubset("uk"));
+    if (els.btnPlaySwitchAll) els.btnPlaySwitchAll.addEventListener("click", () => loadPicSubset("all"));
 
     if (els.btnDownloadAllPicDocx) {
       els.btnDownloadAllPicDocx.addEventListener("click", () => {
-        const list = buildAllQuestions();
+        const list = buildQuestions(() => true);
         exportDocx(
           `Tong hop Quiz pic (${list.length} cau)`,
           `Toan bo ${list.length} cau trac nghiem tu thu muc pic/.`,
@@ -1578,7 +1620,7 @@ C. Microsoft Word
 
     if (els.btnDownloadAllPicJson) {
       els.btnDownloadAllPicJson.addEventListener("click", () => {
-        const list = buildAllQuestions();
+        const list = buildQuestions(() => true);
         const payload = {
           title: `Tổng hợp bộ đề pic/ (${list.length} câu)`,
           description: `Toàn bộ ${list.length} câu trắc nghiệm trích xuất từ 47 ảnh trong thư mục pic/.`,
@@ -1601,8 +1643,93 @@ C. Microsoft Word
     }
   }
 
+  function applyLoadedPayload(payload) {
+    if (!payload || !Array.isArray(payload.questions) || payload.questions.length === 0) return false;
+    state = {
+      ...state,
+      ...payload,
+      questions: payload.questions.map((q) => mapDatasetQuestion(q)),
+    };
+    rebuildQuestionMap();
+    syncSettingsToUI();
+    renderBuilder();
+    if (els.viewPlay.classList.contains("active")) {
+      preparePlayStartScreen();
+    }
+    return true;
+  }
+
+  async function fetchLatestFromNeon(silent = false) {
+    try {
+      const res = await fetch("/api/quizzes/latest");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (data && data.item && data.item.payload && applyLoadedPayload(data.item.payload)) {
+        if (!silent) {
+          const srcLabel = data.source === "neon" ? "Neon PostgreSQL" : "dữ liệu mặc định";
+          showToast(`Đã tải ${state.questions.length} câu hỏi từ ${srcLabel}!`);
+        }
+        return true;
+      }
+    } catch (_) {
+      // Fallback below when running via file:// or offline
+    }
+    return false;
+  }
+
+  function initNeonSync(hasSavedLocal) {
+    if (els.btnSaveToNeon) {
+      els.btnSaveToNeon.addEventListener("click", async () => {
+        const valid = state.questions.filter((q) => (q.prompt || "").trim().length > 0);
+        if (valid.length === 0) {
+          showToast("Cần ít nhất 1 câu hỏi có nội dung để lưu lên Neon!");
+          return;
+        }
+        try {
+          const res = await fetch("/api/quizzes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: state.title || "QuizzyForm",
+              payload: { ...state, questions: valid },
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Lỗi lưu Neon");
+          showToast(`Đã lưu ${valid.length} câu hỏi lên Neon PostgreSQL!`);
+        } catch (err) {
+          showToast(`Không lưu được lên Neon: ${err.message}`);
+        }
+      });
+    }
+
+    if (els.btnLoadFromNeon) {
+      els.btnLoadFromNeon.addEventListener("click", async () => {
+        const ok = await fetchLatestFromNeon(false);
+        if (!ok) showToast("Không tìm thấy dữ liệu trên Neon!");
+      });
+    }
+
+    // On a fresh device/browser, auto-load the 230 questions from Neon (or static fallback)
+    if (!hasSavedLocal) {
+      fetchLatestFromNeon(true).then((loaded) => {
+        if (!loaded && Array.isArray(window.PIC_CHAPTERS) && window.PIC_CHAPTERS.length > 0) {
+          const fallbackQuestions = window.PIC_CHAPTERS.flatMap((ch) =>
+            ch.questions.map((q) => mapDatasetQuestion(q, `[${ch.id.toUpperCase()}] `))
+          );
+          applyLoadedPayload({
+            title: `Tổng hợp bộ đề pic/ (${fallbackQuestions.length} câu)`,
+            description: `Toàn bộ ${fallbackQuestions.length} câu trắc nghiệm trích xuất từ 47 ảnh trong thư mục pic/.`,
+            timeLimitMin: 90,
+            questions: fallbackQuestions,
+          });
+        }
+      });
+    }
+  }
+
   initTheme();
-  loadState();
+  const hasSavedLocal = loadState();
   syncSettingsToUI();
   initChapterDataset({
     selectEl: els.picChapterSelect,
@@ -1613,6 +1740,7 @@ C. Microsoft Word
     allDesc: "Tổng hợp 230 câu trắc nghiệm từ 47 ảnh trong thư mục pic/.",
   });
   initCombinedPicLoader();
+  initNeonSync(hasSavedLocal);
   bindDelegatedBuilderEvents();
   bindGlobalEvents();
   renderBuilder();
