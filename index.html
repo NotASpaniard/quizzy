@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizzyForm — Tạo Quiz Tự Động Theo Form</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">Q</div>
+        <div>
+          <h1 class="brand-title">QuizzyForm</h1>
+          <p class="brand-sub">Có form là có quiz tương ứng</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Chế độ">
+        <button class="tab-btn active" data-tab="builder" id="tabBuilder">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Thiết kế Form
+          <span class="badge" id="questionCountBadge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="play" id="tabPlay">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Chơi Quiz
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btnThemeToggle" title="Đổi giao diện Sáng/Tối" aria-label="Đổi giao diện">
+          <svg class="icon" id="iconThemeMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="icon hidden" id="iconThemeSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+        <button class="btn btn-outline" id="btnImportModal">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Nhập Form nhanh
+        </button>
+        <button class="btn btn-outline" id="btnExportDocx">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+          Xuất DOCX
+        </button>
+        <button class="btn btn-primary" id="btnExportHtml">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Xuất file Quiz
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- BUILDER VIEW -->
+      <section id="viewBuilder" class="view active">
+        <div class="builder-layout">
+          <!-- Left Sidebar: Quiz Settings & Quick Form Generator -->
+          <aside class="sidebar">
+            <div class="card settings-card">
+              <h2 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Cấu hình Quiz
+              </h2>
+
+              <div class="form-group">
+                <label for="quizTitle">Tiêu đề bộ Quiz</label>
+                <input type="text" id="quizTitle" placeholder="VD: Kiểm tra kiến thức JavaScript..." />
+              </div>
+
+              <div class="form-group">
+                <label for="quizDesc">Mô tả ngắn</label>
+                <textarea id="quizDesc" rows="2" placeholder="Hướng dẫn hoặc mô tả cho người làm bài..."></textarea>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="quizTimeLimit">Thời gian (phút)</label>
+                  <input type="number" id="quizTimeLimit" min="0" max="180" value="5" />
+                  <small class="hint">0 = không giới hạn</small>
+                </div>
+                <div class="form-group">
+                  <label for="quizPassScore">Điểm đạt (%)</label>
+                  <input type="number" id="quizPassScore" min="10" max="100" value="60" />
+                </div>
+              </div>
+
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input type="checkbox" id="optShuffleQuestions" />
+                  <span>Xáo trộn thứ tự câu hỏi</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="optShuffleOptions" />
+                  <span>Xáo trộn đáp án</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="optInstantFeedback" checked />
+                  <span>Hiện đúng/sai ngay lập tức</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Quick Form Generator by Count -->
+            <div class="card generator-card">
+              <h2 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Tạo nhanh theo số lượng
+              </h2>
+              <p class="card-sub">Nhập số câu hỏi bạn muốn, hệ thống sẽ sinh đúng số form câu hỏi tương ứng.</p>
+              <div class="quick-gen-row">
+                <input type="number" id="quickCountInput" min="1" max="50" value="3" />
+                <button class="btn btn-secondary" id="btnGenerateCount">+ Tạo form</button>
+              </div>
+              <div class="quick-gen-actions">
+                <button class="btn btn-xs btn-ghost" id="btnLoadSample">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                  Nạp bộ mẫu
+                </button>
+                <button class="btn btn-xs btn-ghost danger-text" id="btnClearAll">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  Xóa hết
+                </button>
+              </div>
+            </div>
+
+            <!-- Pic Dataset Loader (47 photos / 230 questions) -->
+            <div class="card">
+              <h2 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                Bộ đề từ 47 ảnh (pic/)
+              </h2>
+              <p class="card-sub" id="allPicSummaryText">14 phần — Tổng cộng 230 câu trắc nghiệm.</p>
+              <div class="form-group">
+                <select id="picChapterSelect" aria-label="Chọn Chapter từ bộ ảnh pic"></select>
+              </div>
+              <div class="btn-stack">
+                <button class="btn btn-primary btn-sm" id="btnLoadPicChapter">Nạp phần đã chọn</button>
+                <button class="btn btn-secondary btn-sm" id="btnLoadAllPicBoth">Nạp 230 câu</button>
+                <button class="btn btn-outline btn-sm" id="btnDownloadAllPicDocx">Xuất DOCX (230)</button>
+                <button class="btn btn-outline btn-sm" id="btnDownloadAllPicJson">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Tải JSON (230)
+                </button>
+              </div>
+            </div>
+
+            <!-- JSON Backup -->
+            <div class="card">
+              <h2 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Lưu &amp; Chia sẻ dữ liệu
+              </h2>
+              <div class="btn-stack">
+                <button class="btn btn-outline btn-sm" id="btnExportJson">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Tải JSON
+                </button>
+                <label class="btn btn-outline btn-sm file-label">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Mở JSON
+                  <input type="file" id="inputImportJson" accept=".json" hidden />
+                </label>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Area: Form Questions List -->
+          <div class="form-workspace">
+            <div class="workspace-header">
+              <div>
+                <h2 class="workspace-title">Danh sách Form câu hỏi</h2>
+                <p class="workspace-sub">Mỗi form bên dưới tương ứng trực tiếp với 1 câu Quiz khi chạy.</p>
+              </div>
+              <button class="btn btn-primary" id="btnAddQuestion">+ Thêm 1 câu hỏi</button>
+            </div>
+
+            <div id="questionsContainer" class="questions-list">
+              <!-- Dynamic question form cards rendered here -->
+            </div>
+
+            <div id="emptyBuilderState" class="empty-state hidden">
+              <div class="empty-icon">
+                <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+              </div>
+              <h3>Chưa có câu hỏi nào trong Form</h3>
+              <p>Hãy bấm <strong>"+ Thêm 1 câu hỏi"</strong>, tạo nhanh theo số lượng, hoặc <strong>"Nhập Form nhanh"</strong> từ văn bản có sẵn.</p>
+              <div class="empty-actions">
+                <button class="btn btn-primary" id="btnEmptyAdd">+ Thêm câu hỏi đầu tiên</button>
+                <button class="btn btn-outline" id="btnEmptySample">Dùng bộ mẫu</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAY VIEW -->
+      <section id="viewPlay" class="view">
+        <div class="play-container">
+          <!-- Start Screen -->
+          <div id="playStartScreen" class="card play-card start-card">
+            <div class="quiz-badge-pill">Quiz Sẵn Sàng</div>
+            <h2 id="playTitle" class="play-title">Tiêu đề Quiz</h2>
+            <p id="playDesc" class="play-desc"></p>
+
+            <div class="play-stats-grid">
+              <div class="stat-box">
+                <span class="stat-val" id="playTotalQ">0</span>
+                <span class="stat-lbl">Câu hỏi</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-val" id="playTimeInfo">5 phút</span>
+                <span class="stat-lbl">Thời gian</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-val" id="playPassInfo">60%</span>
+                <span class="stat-lbl">Điểm đạt</span>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-lg" id="btnStartQuiz">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Bắt đầu làm Quiz
+            </button>
+          </div>
+
+          <!-- Active Quiz Screen -->
+          <div id="playActiveScreen" class="hidden">
+            <div class="quiz-hud">
+              <div class="hud-progress-wrap">
+                <div class="hud-meta">
+                  <span id="hudStepText">Câu 1 / 5</span>
+                  <span id="hudStreak" class="streak-pill hidden">Chuỗi: 0</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" id="hudProgressFill"></div>
+                </div>
+              </div>
+              <div class="hud-timer" id="hudTimer">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span id="hudTimerText">05:00</span>
+              </div>
+            </div>
+
+            <div class="card play-card question-stage">
+              <div class="q-type-tag" id="stageTypeTag">Trắc nghiệm</div>
+              <h3 class="stage-question" id="stageQuestionText">Nội dung câu hỏi</h3>
+
+              <div id="stageOptionsArea" class="stage-options">
+                <!-- Options or short answer input rendered here -->
+              </div>
+
+              <div id="stageFeedback" class="stage-feedback hidden"></div>
+
+              <div class="stage-footer">
+                <button class="btn btn-outline" id="btnPrevQ">Câu trước</button>
+                <div class="stage-footer-right">
+                  <button class="btn btn-primary" id="btnSubmitAnswer">Kiểm tra</button>
+                  <button class="btn btn-primary hidden" id="btnNextQ">Câu tiếp theo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Result Screen -->
+          <div id="playResultScreen" class="card play-card result-card hidden">
+            <div class="result-emoji" id="resultIconWrap">
+              <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
+            <h2 id="resultHeading">Hoàn thành!</h2>
+            <p id="resultSub" class="result-sub"></p>
+
+            <div class="score-ring-wrap">
+              <div class="score-big" id="resultScorePercent">0%</div>
+              <div class="score-detail" id="resultScoreDetail">0 / 0 câu đúng</div>
+            </div>
+
+            <div class="result-actions">
+              <button class="btn btn-primary" id="btnRetryQuiz">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Làm lại
+              </button>
+              <button class="btn btn-outline" id="btnBackToBuilder">Quay lại sửa Form</button>
+            </div>
+
+            <div class="review-section">
+              <h3>Xem lại chi tiết từng câu</h3>
+              <div id="reviewList" class="review-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Smart Form Importer Modal -->
+  <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="importModalTitle">Nhập Form tự động thành Quiz</h2>
+        <button class="btn btn-ghost btn-sm" id="btnCloseImport" aria-label="Đóng">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">
+          Dán nội dung form câu hỏi theo định dạng bên dưới, hệ thống sẽ tự động phân tích và tạo ra số lượng Quiz tương ứng. Đánh dấu đáp án đúng bằng dấu <code>*</code> ở đầu dòng đáp án.
+        </p>
+        <textarea id="importRawText" rows="11" placeholder="1. Thủ đô của Việt Nam là gì?
+A. TP. Hồ Chí Minh
+*B. Hà Nội
+C. Đà Nẵng
+D. Hải Phòng
+
+2. HTML là viết tắt của HyperText Markup Language?
+*A. Đúng
+B. Sai"></textarea>
+        <div class="modal-options">
+          <label class="toggle-item">
+            <input type="checkbox" id="importReplaceExisting" />
+            <span>Thay thế toàn bộ câu hỏi hiện tại (bỏ chọn để nối thêm)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnFillImportExample">Điền ví dụ mẫu</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-outline" id="btnCancelImport">Hủy</button>
+          <button class="btn btn-primary" id="btnRunImport">Tạo Quiz từ Form</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="pic-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
