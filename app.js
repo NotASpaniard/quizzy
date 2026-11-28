@@ -180,12 +180,10 @@
     btnLoadUsQuiz: $("btnLoadUsQuiz"),
     btnLoadUkQuiz: $("btnLoadUkQuiz"),
     allPicSummaryText: $("allPicSummaryText"),
-    btnLoadAllPicBoth: $("btnLoadAllPicBoth"),
     btnDownloadAllPicDocx: $("btnDownloadAllPicDocx"),
     btnDownloadAllPicJson: $("btnDownloadAllPicJson"),
     btnPlaySwitchUs: $("btnPlaySwitchUs"),
     btnPlaySwitchUk: $("btnPlaySwitchUk"),
-    btnPlaySwitchAll: $("btnPlaySwitchAll"),
     playStartScreen: $("playStartScreen"),
     playActiveScreen: $("playActiveScreen"),
     playResultScreen: $("playResultScreen"),
@@ -1397,16 +1395,24 @@ document.getElementById("sub").onclick = () => {
       showToast("Đã xóa toàn bộ câu hỏi");
     });
 
-    els.btnExportJson.addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const exportCurrentJson = () => {
+      const valid = state.questions.filter((q) => (q.prompt || "").trim().length > 0);
+      if (valid.length === 0) {
+        showToast("Cần ít nhất 1 câu hỏi có nội dung để tải JSON!");
+        return;
+      }
+      const slug = (state.title || "quizzyform").toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "quizzyform";
+      const blob = new Blob([JSON.stringify({ ...state, questions: valid }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "quizzyform-backup.json";
+      a.download = `${slug}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Đã tải file JSON!");
-    });
+      showToast(`Đã tải file JSON gồm ${valid.length} câu hỏi!`);
+    };
+
+    els.btnExportJson.addEventListener("click", exportCurrentJson);
 
     els.inputImportJson.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -1520,7 +1526,6 @@ C. Microsoft Word
     if (!els.picGrid3x3 || allSets.length === 0) return;
 
     const PAGE_SIZE = 9;
-    const picCount = (Array.isArray(chapters) ? chapters : []).reduce((s, c) => s + c.questions.length, 0);
     const items = allSets.map((ch) => {
       const shortTitle = ch.title
         .replace(/^(?:Chapter\s*\d+|Unit\s*\d+|Review)\s*:\s*/i, "")
@@ -1534,22 +1539,10 @@ C. Microsoft Word
         chapter: ch,
       };
     });
-    items.push({
-      id: "all",
-      code: "ALL",
-      title: "Tất cả phần pic/",
-      fullTitle: `Tất cả ${(chapters || []).length} phần (pic/)`,
-      count: picCount,
-      chapter: null,
-    });
 
     const totalPages = Math.ceil(items.length / PAGE_SIZE);
     let currentPage = 0;
     const selectedIds = new Set();
-    const picChapterIds = (Array.isArray(chapters) ? chapters : []).map((c) => c.id);
-
-    const isAllPicSelected = () =>
-      picChapterIds.length > 0 && picChapterIds.every((id) => selectedIds.has(id));
 
     const updateSelectionSummary = () => {
       const selectedSets = allSets.filter((ch) => selectedIds.has(ch.id));
@@ -1572,10 +1565,9 @@ C. Microsoft Word
       const start = currentPage * PAGE_SIZE;
       const slice = items.slice(start, start + PAGE_SIZE);
       const frag = document.createDocumentFragment();
-      const allPicActive = isAllPicSelected();
 
       for (const item of slice) {
-        const isSelected = item.id === "all" ? allPicActive : selectedIds.has(item.id);
+        const isSelected = selectedIds.has(item.id);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "pic-grid-cell" + (isSelected ? " active" : "");
@@ -1630,13 +1622,7 @@ C. Microsoft Word
       if (!cell) return;
       const clickedId = cell.dataset.id;
 
-      if (clickedId === "all") {
-        if (isAllPicSelected()) {
-          picChapterIds.forEach((id) => selectedIds.delete(id));
-        } else {
-          picChapterIds.forEach((id) => selectedIds.add(id));
-        }
-      } else if (selectedIds.has(clickedId)) {
+      if (selectedIds.has(clickedId)) {
         selectedIds.delete(clickedId);
       } else {
         selectedIds.add(clickedId);
@@ -1764,45 +1750,19 @@ C. Microsoft Word
 
     if (els.btnLoadUsQuiz) els.btnLoadUsQuiz.addEventListener("click", () => loadPicSubset("us"));
     if (els.btnLoadUkQuiz) els.btnLoadUkQuiz.addEventListener("click", () => loadPicSubset("uk"));
-    if (els.btnLoadAllPicBoth) els.btnLoadAllPicBoth.addEventListener("click", () => loadPicSubset("all"));
 
     if (els.btnPlaySwitchUs) els.btnPlaySwitchUs.addEventListener("click", () => loadPicSubset("us"));
     if (els.btnPlaySwitchUk) els.btnPlaySwitchUk.addEventListener("click", () => loadPicSubset("uk"));
-    if (els.btnPlaySwitchAll) els.btnPlaySwitchAll.addEventListener("click", () => loadPicSubset("all"));
 
     if (els.btnDownloadAllPicDocx) {
       els.btnDownloadAllPicDocx.addEventListener("click", () => {
-        const list = buildQuestions(() => true);
-        exportDocx(
-          `Tong hop Quiz pic (${list.length} cau)`,
-          `Toan bo ${list.length} cau trac nghiem tu thu muc pic/.`,
-          list,
-          "all-230-quiz-pic"
-        );
+        exportDocx(state.title || "QuizzyForm", state.description, state.questions, state.title || "quizzyform");
       });
     }
 
     if (els.btnDownloadAllPicJson) {
       els.btnDownloadAllPicJson.addEventListener("click", () => {
-        const list = buildQuestions(() => true);
-        const payload = {
-          title: `Tổng hợp bộ đề pic/ (${list.length} câu)`,
-          description: `Toàn bộ ${list.length} câu trắc nghiệm trích xuất từ 47 ảnh trong thư mục pic/.`,
-          timeLimitMin: 90,
-          passScore: state.passScore,
-          shuffleQuestions: state.shuffleQuestions,
-          shuffleOptions: state.shuffleOptions,
-          instantFeedback: state.instantFeedback,
-          questions: list,
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "all-230-pic-quizzes.json";
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast(`Đã tải file JSON gồm ${payload.questions.length} câu hỏi!`);
+        els.btnExportJson.click();
       });
     }
   }
