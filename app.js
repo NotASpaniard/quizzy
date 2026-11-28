@@ -167,6 +167,9 @@
     btnLoadFromNeon: $("btnLoadFromNeon"),
     btnExportJson: $("btnExportJson"),
     inputImportJson: $("inputImportJson"),
+    btnOpenPicPicker: $("btnOpenPicPicker"),
+    picPickerModal: $("picPickerModal"),
+    btnClosePicPicker: $("btnClosePicPicker"),
     picGrid3x3: $("picGrid3x3"),
     btnPicPrevPage: $("btnPicPrevPage"),
     btnPicNextPage: $("btnPicNextPage"),
@@ -1612,7 +1615,28 @@ C. Microsoft Word
       syncSettingsToUI();
       renderBuilder();
       renderPage();
+      closePicker();
       showToast(`Đã nạp ${state.questions.length} câu hỏi (${item.fullTitle})`);
+    });
+
+    const openPicker = () => {
+      if (els.picPickerModal) els.picPickerModal.classList.remove("hidden");
+    };
+    const closePicker = () => {
+      if (els.picPickerModal) els.picPickerModal.classList.add("hidden");
+    };
+
+    if (els.btnOpenPicPicker) els.btnOpenPicPicker.addEventListener("click", openPicker);
+    if (els.btnClosePicPicker) els.btnClosePicPicker.addEventListener("click", closePicker);
+    if (els.picPickerModal) {
+      els.picPickerModal.addEventListener("click", (e) => {
+        if (e.target === els.picPickerModal) closePicker();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && els.picPickerModal && !els.picPickerModal.classList.contains("hidden")) {
+        closePicker();
+      }
     });
 
     renderPage();

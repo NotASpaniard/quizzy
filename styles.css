@@ -393,19 +393,22 @@ select:focus {
   gap: 8px;
 }
 
-/* 3x3 Paged Grid Picker */
+/* 3x3 Paged Grid Picker Modal */
+.pic-picker-modal-card {
+  max-width: 680px;
+}
+
 .pic-grid-picker {
   display: flex;
   align-items: stretch;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 10px;
 }
 
 .pic-nav-btn {
-  flex: 0 0 26px;
+  flex: 0 0 38px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
@@ -429,8 +432,8 @@ select:focus {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(58px, auto));
-  gap: 6px;
+  grid-template-rows: repeat(3, minmax(92px, auto));
+  gap: 10px;
   touch-action: pan-y;
   user-select: none;
 }
@@ -440,8 +443,8 @@ select:focus {
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 7px 8px;
-  border-radius: 10px;
+  padding: 12px 13px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
@@ -455,6 +458,7 @@ select:focus {
 .pic-grid-cell:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
+  transform: translateY(-1px);
 }
 
 .pic-grid-cell.active {
@@ -464,26 +468,23 @@ select:focus {
 }
 
 .pic-cell-code {
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 800;
   color: var(--primary);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .pic-cell-title {
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  line-height: 1.2;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-height: 1.3;
   width: 100%;
+  word-break: break-word;
 }
 
 .pic-cell-count {
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -989,8 +990,9 @@ select:focus {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   z-index: 100;
