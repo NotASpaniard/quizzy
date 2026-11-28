@@ -167,8 +167,9 @@
     btnLoadFromNeon: $("btnLoadFromNeon"),
     btnExportJson: $("btnExportJson"),
     inputImportJson: $("inputImportJson"),
-    picChapterSelect: $("picChapterSelect"),
-    btnLoadPicChapter: $("btnLoadPicChapter"),
+    picGrid3x3: $("picGrid3x3"),
+    btnPicPrevPage: $("btnPicPrevPage"),
+    btnPicNextPage: $("btnPicNextPage"),
     btnLoadUsQuiz: $("btnLoadUsQuiz"),
     btnLoadUkQuiz: $("btnLoadUkQuiz"),
     allPicSummaryText: $("allPicSummaryText"),
@@ -1504,38 +1505,103 @@ C. Microsoft Word
     };
   }
 
-  function initChapterDataset({ selectEl, btnEl, chapters, folderLabel, allTitle, allDesc }) {
-    if (!selectEl || !btnEl || !Array.isArray(chapters) || chapters.length === 0) return;
+  function initPicGridPicker(chapters) {
+    if (!els.picGrid3x3 || !Array.isArray(chapters) || chapters.length === 0) return;
 
-    const frag = document.createDocumentFragment();
+    const PAGE_SIZE = 9;
     let totalCount = 0;
-    for (const ch of chapters) {
+    const items = chapters.map((ch) => {
       totalCount += ch.questions.length;
-      const opt = document.createElement("option");
-      opt.value = ch.id;
-      opt.textContent = `${ch.title} (${ch.questions.length} câu)`;
-      frag.appendChild(opt);
-    }
+      const shortTitle = ch.title.replace(/^(?:Chapter\s*\d+|Unit\s*\d+|Review)\s*:\s*/i, "");
+      return {
+        id: ch.id,
+        code: ch.id.toUpperCase(),
+        title: shortTitle,
+        fullTitle: ch.title,
+        count: ch.questions.length,
+        chapter: ch,
+      };
+    });
+    items.push({
+      id: "all",
+      code: "ALL",
+      title: "Tất cả phần",
+      fullTitle: `Tất cả ${chapters.length} phần`,
+      count: totalCount,
+      chapter: null,
+    });
 
-    const allOpt = document.createElement("option");
-    allOpt.value = "all";
-    allOpt.textContent = `Tất cả ${chapters.length} phần (${totalCount} câu)`;
-    frag.appendChild(allOpt);
+    const totalPages = Math.ceil(items.length / PAGE_SIZE);
+    let currentPage = 0;
+    let activeId = null;
 
-    selectEl.replaceChildren(frag);
+    const renderPage = () => {
+      const start = currentPage * PAGE_SIZE;
+      const slice = items.slice(start, start + PAGE_SIZE);
+      const frag = document.createDocumentFragment();
 
-    btnEl.addEventListener("click", () => {
-      const selectedId = selectEl.value;
+      for (const item of slice) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pic-grid-cell" + (item.id === activeId ? " active" : "");
+        btn.dataset.id = item.id;
+        btn.title = `${item.fullTitle} (${item.count} câu)`;
+        btn.innerHTML = `
+          <span class="pic-cell-code">${escapeHtml(item.code)}</span>
+          <span class="pic-cell-title">${escapeHtml(item.title)}</span>
+          <span class="pic-cell-count">${item.count} câu</span>
+        `;
+        frag.appendChild(btn);
+      }
+
+      els.picGrid3x3.replaceChildren(frag);
+      if (els.btnPicPrevPage) els.btnPicPrevPage.disabled = currentPage === 0;
+      if (els.btnPicNextPage) els.btnPicNextPage.disabled = currentPage >= totalPages - 1;
+    };
+
+    const goPage = (delta) => {
+      const next = Math.max(0, Math.min(totalPages - 1, currentPage + delta));
+      if (next !== currentPage) {
+        currentPage = next;
+        renderPage();
+      }
+    };
+
+    if (els.btnPicPrevPage) els.btnPicPrevPage.addEventListener("click", () => goPage(-1));
+    if (els.btnPicNextPage) els.btnPicNextPage.addEventListener("click", () => goPage(1));
+
+    // Support swipe left/right on the 3x3 grid
+    let pointerStartX = null;
+    els.picGrid3x3.addEventListener("pointerdown", (e) => {
+      pointerStartX = e.clientX;
+    });
+    els.picGrid3x3.addEventListener("pointerup", (e) => {
+      if (pointerStartX === null) return;
+      const dx = e.clientX - pointerStartX;
+      pointerStartX = null;
+      if (Math.abs(dx) > 36) {
+        goPage(dx < 0 ? 1 : -1);
+      }
+    });
+
+    // Event delegation for clicking any cell in the 3x3 grid
+    els.picGrid3x3.addEventListener("click", (e) => {
+      const cell = e.target.closest(".pic-grid-cell");
+      if (!cell) return;
+      const selectedId = cell.dataset.id;
+      const item = items.find((x) => x.id === selectedId);
+      if (!item) return;
+
+      activeId = selectedId;
       if (selectedId === "all") {
-        state.title = allTitle;
-        state.description = allDesc;
-        state.timeLimitMin = 45;
+        state.title = `Tổng hợp bộ đề pic/ (${totalCount} câu)`;
+        state.description = `Tổng hợp ${totalCount} câu trắc nghiệm từ 47 ảnh trong thư mục pic/.`;
+        state.timeLimitMin = 90;
         state.questions = chapters.flatMap((ch) =>
           ch.questions.map((q) => mapDatasetQuestion(q, `[${ch.id.toUpperCase()}] `))
         );
       } else {
-        const ch = chapters.find((c) => c.id === selectedId);
-        if (!ch) return;
+        const ch = item.chapter;
         state.title = ch.title;
         state.description = ch.description;
         state.timeLimitMin = 15;
@@ -1545,8 +1611,11 @@ C. Microsoft Word
       rebuildQuestionMap();
       syncSettingsToUI();
       renderBuilder();
-      showToast(`Đã nạp ${state.questions.length} câu hỏi từ ${folderLabel}`);
+      renderPage();
+      showToast(`Đã nạp ${state.questions.length} câu hỏi (${item.fullTitle})`);
     });
+
+    renderPage();
   }
 
   const US_CHAPTER_IDS = new Set(["ch1", "ch2", "ch3", "ch4", "ch10", "ch12", "ch14"]);
@@ -1731,14 +1800,7 @@ C. Microsoft Word
   initTheme();
   const hasSavedLocal = loadState();
   syncSettingsToUI();
-  initChapterDataset({
-    selectEl: els.picChapterSelect,
-    btnEl: els.btnLoadPicChapter,
-    chapters: window.PIC_CHAPTERS,
-    folderLabel: "pic/",
-    allTitle: "Tổng hợp bộ đề pic/ (230 câu)",
-    allDesc: "Tổng hợp 230 câu trắc nghiệm từ 47 ảnh trong thư mục pic/.",
-  });
+  initPicGridPicker(window.PIC_CHAPTERS);
   initCombinedPicLoader();
   initNeonSync(hasSavedLocal);
   bindDelegatedBuilderEvents();
