@@ -465,12 +465,50 @@ select:focus {
   box-shadow: inset 0 0 0 1px var(--primary);
 }
 
+.pic-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+
+.pic-cell-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.pic-grid-cell.active .pic-cell-check {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
 .pic-cell-code {
   font-size: 0.74rem;
   font-weight: 800;
   color: var(--primary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.pic-picker-summary-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pic-selection-summary {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .pic-cell-title {

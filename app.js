@@ -170,6 +170,10 @@
     btnOpenPicPicker: $("btnOpenPicPicker"),
     picPickerModal: $("picPickerModal"),
     btnClosePicPicker: $("btnClosePicPicker"),
+    btnCancelPicPicker: $("btnCancelPicPicker"),
+    btnClearPicSelection: $("btnClearPicSelection"),
+    btnConfirmPicPicker: $("btnConfirmPicPicker"),
+    picSelectionSummary: $("picSelectionSummary"),
     picGrid3x3: $("picGrid3x3"),
     btnPicPrevPage: $("btnPicPrevPage"),
     btnPicNextPage: $("btnPicNextPage"),
@@ -1508,14 +1512,19 @@ C. Microsoft Word
     };
   }
 
-  function initPicGridPicker(chapters) {
-    if (!els.picGrid3x3 || !Array.isArray(chapters) || chapters.length === 0) return;
+  function initPicGridPicker(chapters, midtermChapters = []) {
+    const allSets = [
+      ...(Array.isArray(chapters) ? chapters : []),
+      ...(Array.isArray(midtermChapters) ? midtermChapters : []),
+    ];
+    if (!els.picGrid3x3 || allSets.length === 0) return;
 
     const PAGE_SIZE = 9;
-    let totalCount = 0;
-    const items = chapters.map((ch) => {
-      totalCount += ch.questions.length;
-      const shortTitle = ch.title.replace(/^(?:Chapter\s*\d+|Unit\s*\d+|Review)\s*:\s*/i, "");
+    const picCount = (Array.isArray(chapters) ? chapters : []).reduce((s, c) => s + c.questions.length, 0);
+    const items = allSets.map((ch) => {
+      const shortTitle = ch.title
+        .replace(/^(?:Chapter\s*\d+|Unit\s*\d+|Review)\s*:\s*/i, "")
+        .replace(/\s*\(British-American Culture\)/i, "");
       return {
         id: ch.id,
         code: ch.id.toUpperCase(),
@@ -1528,29 +1537,56 @@ C. Microsoft Word
     items.push({
       id: "all",
       code: "ALL",
-      title: "Tất cả phần",
-      fullTitle: `Tất cả ${chapters.length} phần`,
-      count: totalCount,
+      title: "Tất cả phần pic/",
+      fullTitle: `Tất cả ${(chapters || []).length} phần (pic/)`,
+      count: picCount,
       chapter: null,
     });
 
     const totalPages = Math.ceil(items.length / PAGE_SIZE);
     let currentPage = 0;
-    let activeId = null;
+    const selectedIds = new Set();
+    const picChapterIds = (Array.isArray(chapters) ? chapters : []).map((c) => c.id);
+
+    const isAllPicSelected = () =>
+      picChapterIds.length > 0 && picChapterIds.every((id) => selectedIds.has(id));
+
+    const updateSelectionSummary = () => {
+      const selectedSets = allSets.filter((ch) => selectedIds.has(ch.id));
+      const totalQ = selectedSets.reduce((sum, ch) => sum + ch.questions.length, 0);
+      if (els.picSelectionSummary) {
+        els.picSelectionSummary.textContent =
+          selectedSets.length === 0
+            ? "Chưa chọn đề nào"
+            : `Đã chọn ${selectedSets.length} đề (${totalQ} câu)`;
+      }
+      if (els.btnConfirmPicPicker) {
+        els.btnConfirmPicPicker.disabled = selectedSets.length === 0;
+      }
+      if (els.btnClearPicSelection) {
+        els.btnClearPicSelection.disabled = selectedSets.length === 0;
+      }
+    };
 
     const renderPage = () => {
       const start = currentPage * PAGE_SIZE;
       const slice = items.slice(start, start + PAGE_SIZE);
       const frag = document.createDocumentFragment();
+      const allPicActive = isAllPicSelected();
 
       for (const item of slice) {
+        const isSelected = item.id === "all" ? allPicActive : selectedIds.has(item.id);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "pic-grid-cell" + (item.id === activeId ? " active" : "");
+        btn.className = "pic-grid-cell" + (isSelected ? " active" : "");
         btn.dataset.id = item.id;
+        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
         btn.title = `${item.fullTitle} (${item.count} câu)`;
         btn.innerHTML = `
-          <span class="pic-cell-code">${escapeHtml(item.code)}</span>
+          <div class="pic-cell-top">
+            <span class="pic-cell-code">${escapeHtml(item.code)}</span>
+            <span class="pic-cell-check">${isSelected ? ICONS.check : ""}</span>
+          </div>
           <span class="pic-cell-title">${escapeHtml(item.title)}</span>
           <span class="pic-cell-count">${item.count} câu</span>
         `;
@@ -1560,6 +1596,7 @@ C. Microsoft Word
       els.picGrid3x3.replaceChildren(frag);
       if (els.btnPicPrevPage) els.btnPicPrevPage.disabled = currentPage === 0;
       if (els.btnPicNextPage) els.btnPicNextPage.disabled = currentPage >= totalPages - 1;
+      updateSelectionSummary();
     };
 
     const goPage = (delta) => {
@@ -1587,47 +1624,81 @@ C. Microsoft Word
       }
     });
 
-    // Event delegation for clicking any cell in the 3x3 grid
+    // Event delegation for toggling multiple cells in the 3x3 grid
     els.picGrid3x3.addEventListener("click", (e) => {
       const cell = e.target.closest(".pic-grid-cell");
       if (!cell) return;
-      const selectedId = cell.dataset.id;
-      const item = items.find((x) => x.id === selectedId);
-      if (!item) return;
+      const clickedId = cell.dataset.id;
 
-      activeId = selectedId;
-      if (selectedId === "all") {
-        state.title = `Tổng hợp bộ đề pic/ (${totalCount} câu)`;
-        state.description = `Tổng hợp ${totalCount} câu trắc nghiệm từ 47 ảnh trong thư mục pic/.`;
-        state.timeLimitMin = 90;
-        state.questions = chapters.flatMap((ch) =>
-          ch.questions.map((q) => mapDatasetQuestion(q, `[${ch.id.toUpperCase()}] `))
-        );
+      if (clickedId === "all") {
+        if (isAllPicSelected()) {
+          picChapterIds.forEach((id) => selectedIds.delete(id));
+        } else {
+          picChapterIds.forEach((id) => selectedIds.add(id));
+        }
+      } else if (selectedIds.has(clickedId)) {
+        selectedIds.delete(clickedId);
       } else {
-        const ch = item.chapter;
-        state.title = ch.title;
-        state.description = ch.description;
-        state.timeLimitMin = 15;
-        state.questions = ch.questions.map((q) => mapDatasetQuestion(q));
+        selectedIds.add(clickedId);
       }
 
-      rebuildQuestionMap();
-      syncSettingsToUI();
-      renderBuilder();
       renderPage();
-      closePicker();
-      showToast(`Đã nạp ${state.questions.length} câu hỏi (${item.fullTitle})`);
     });
 
     const openPicker = () => {
+      renderPage();
       if (els.picPickerModal) els.picPickerModal.classList.remove("hidden");
     };
     const closePicker = () => {
       if (els.picPickerModal) els.picPickerModal.classList.add("hidden");
     };
 
+    if (els.btnClearPicSelection) {
+      els.btnClearPicSelection.addEventListener("click", () => {
+        selectedIds.clear();
+        renderPage();
+      });
+    }
+
+    if (els.btnConfirmPicPicker) {
+      els.btnConfirmPicPicker.addEventListener("click", () => {
+        const chosen = allSets.filter((ch) => selectedIds.has(ch.id));
+        if (chosen.length === 0) {
+          showToast("Hãy chọn ít nhất 1 đề!");
+          return;
+        }
+
+        if (chosen.length === 1) {
+          const ch = chosen[0];
+          state.title = ch.title;
+          state.description = ch.description;
+          state.timeLimitMin = ch.questions.length >= 40 ? 60 : 15;
+          state.questions = ch.questions.map((q) => mapDatasetQuestion(q));
+        } else {
+          const codes = chosen.map((ch) => ch.id.toUpperCase()).join(", ");
+          const combined = chosen.flatMap((ch) =>
+            ch.questions.map((q) => mapDatasetQuestion(q, `[${ch.id.toUpperCase()}] `))
+          );
+          state.title = `Tổng hợp ${chosen.length} đề (${codes})`;
+          state.description = `Gồm ${combined.length} câu hỏi từ các đề: ${chosen.map((c) => c.title).join(" | ")}.`;
+          state.timeLimitMin = Math.min(120, Math.max(20, Math.round(combined.length * 0.8)));
+          state.questions = combined;
+        }
+
+        rebuildQuestionMap();
+        syncSettingsToUI();
+        renderBuilder();
+        if (els.viewPlay.classList.contains("active")) {
+          preparePlayStartScreen();
+        }
+        closePicker();
+        showToast(`Đã nạp ${state.questions.length} câu hỏi từ ${chosen.length} đề đã chọn!`);
+      });
+    }
+
     if (els.btnOpenPicPicker) els.btnOpenPicPicker.addEventListener("click", openPicker);
     if (els.btnClosePicPicker) els.btnClosePicPicker.addEventListener("click", closePicker);
+    if (els.btnCancelPicPicker) els.btnCancelPicPicker.addEventListener("click", closePicker);
     if (els.picPickerModal) {
       els.picPickerModal.addEventListener("click", (e) => {
         if (e.target === els.picPickerModal) closePicker();
@@ -1824,7 +1895,7 @@ C. Microsoft Word
   initTheme();
   const hasSavedLocal = loadState();
   syncSettingsToUI();
-  initPicGridPicker(window.PIC_CHAPTERS);
+  initPicGridPicker(window.PIC_CHAPTERS, window.MIDTERM_CHAPTERS);
   initCombinedPicLoader();
   initNeonSync(hasSavedLocal);
   bindDelegatedBuilderEvents();
